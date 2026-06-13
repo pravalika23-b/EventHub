@@ -1,0 +1,1421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EventHub — College Event Portal</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --card: #16161f;
+    --border: #1e1e2e;
+    --accent: #6c63ff;
+    --accent2: #ff6584;
+    --accent3: #43e97b;
+    --text: #e8e8f0;
+    --muted: #6b6b82;
+    --gold: #ffd166;
+    --radius: 14px;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+ 
+  /* ── NOISE OVERLAY ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 9999; opacity: .4;
+  }
+ 
+  /* ── TYPOGRAPHY ── */
+  h1,h2,h3,h4 { font-family: 'Syne', sans-serif; }
+ 
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+ 
+  /* ── PAGE SYSTEM ── */
+  .page { display: none; min-height: 100vh; }
+  .page.active { display: block; }
+ 
+  /* ── NAV ── */
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(10,10,15,.85);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 64px;
+  }
+  .nav-logo {
+    font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.3rem;
+    color: var(--text);
+    display: flex; align-items: center; gap: 10px; cursor: pointer;
+  }
+  .nav-logo span { color: var(--accent); }
+  .nav-logo .dot { width: 8px; height: 8px; background: var(--accent); border-radius: 50%; display: inline-block; }
+  .nav-links { display: flex; align-items: center; gap: 8px; }
+  .nav-btn {
+    background: none; border: none; color: var(--muted);
+    font-family: 'DM Sans', sans-serif; font-size: .9rem; font-weight: 500;
+    padding: 8px 16px; border-radius: 8px; cursor: pointer;
+    transition: all .2s;
+  }
+  .nav-btn:hover, .nav-btn.active { color: var(--text); background: var(--border); }
+  .nav-user {
+    display: flex; align-items: center; gap: 12px;
+  }
+  .avatar {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif; font-weight: 700; font-size: .85rem;
+    cursor: pointer;
+  }
+  .logout-btn {
+    background: var(--border); border: none; color: var(--muted);
+    font-family: 'DM Sans', sans-serif; font-size: .85rem;
+    padding: 6px 14px; border-radius: 8px; cursor: pointer;
+    transition: all .2s;
+  }
+  .logout-btn:hover { color: var(--accent2); }
+ 
+  /* ── BUTTONS ── */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    font-family: 'DM Sans', sans-serif; font-weight: 500;
+    border: none; cursor: pointer; border-radius: 10px;
+    transition: all .2s; text-decoration: none;
+  }
+  .btn-primary {
+    background: var(--accent); color: #fff;
+    padding: 12px 24px; font-size: .95rem;
+    box-shadow: 0 0 24px rgba(108,99,255,.3);
+  }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 0 32px rgba(108,99,255,.5); }
+  .btn-danger { background: rgba(255,101,132,.15); color: var(--accent2); padding: 8px 16px; font-size: .85rem; border: 1px solid rgba(255,101,132,.2); }
+  .btn-danger:hover { background: rgba(255,101,132,.25); }
+  .btn-success { background: rgba(67,233,123,.15); color: var(--accent3); padding: 8px 16px; font-size: .85rem; border: 1px solid rgba(67,233,123,.2); }
+  .btn-success:hover { background: rgba(67,233,123,.25); }
+  .btn-ghost { background: var(--border); color: var(--muted); padding: 8px 16px; font-size: .85rem; }
+  .btn-ghost:hover { color: var(--text); }
+  .btn-sm { padding: 7px 14px; font-size: .8rem; }
+  .btn-gold { background: linear-gradient(135deg, var(--gold), #f4a261); color: #111; padding: 14px 28px; font-size: 1rem; font-weight: 700; font-family: 'Syne', sans-serif; border-radius: 12px; }
+  .btn-gold:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(255,209,102,.3); }
+ 
+  /* ── FORMS ── */
+  .form-group { margin-bottom: 18px; }
+  label { display: block; font-size: .85rem; color: var(--muted); margin-bottom: 7px; font-weight: 500; }
+  input, select, textarea {
+    width: 100%; padding: 12px 16px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; color: var(--text);
+    font-family: 'DM Sans', sans-serif; font-size: .95rem;
+    transition: border-color .2s;
+    outline: none;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(108,99,255,.1); }
+  textarea { resize: vertical; min-height: 100px; }
+  select option { background: var(--surface); }
+ 
+  /* ── CARDS ── */
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); overflow: hidden;
+    transition: transform .2s, box-shadow .2s;
+  }
+  .card:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(0,0,0,.4); }
+ 
+  /* ── BADGE ── */
+  .badge {
+    display: inline-flex; align-items: center;
+    padding: 3px 10px; border-radius: 20px;
+    font-size: .75rem; font-weight: 600;
+  }
+  .badge-tech { background: rgba(108,99,255,.15); color: var(--accent); }
+  .badge-arts { background: rgba(255,101,132,.15); color: var(--accent2); }
+  .badge-sports { background: rgba(67,233,123,.15); color: var(--accent3); }
+  .badge-biz { background: rgba(255,209,102,.15); color: var(--gold); }
+  .badge-cultural { background: rgba(251,191,36,.15); color: #fbba24; }
+ 
+  /* ── TOAST ── */
+  #toast {
+    position: fixed; bottom: 32px; right: 32px; z-index: 9999;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px 20px;
+    display: flex; align-items: center; gap: 12px;
+    font-size: .9rem; font-weight: 500;
+    transform: translateY(80px); opacity: 0;
+    transition: all .3s cubic-bezier(.34,1.56,.64,1);
+    box-shadow: 0 8px 32px rgba(0,0,0,.5);
+    max-width: 320px;
+  }
+  #toast.show { transform: translateY(0); opacity: 1; }
+  #toast .toast-icon { font-size: 1.2rem; }
+ 
+  /* ── MODAL ── */
+  .modal-overlay {
+    position: fixed; inset: 0; z-index: 500;
+    background: rgba(0,0,0,.7); backdrop-filter: blur(8px);
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none; transition: opacity .2s;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 20px; padding: 32px;
+    width: 90%; max-width: 520px; max-height: 90vh; overflow-y: auto;
+    transform: scale(.95); transition: transform .2s;
+  }
+  .modal-overlay.open .modal { transform: scale(1); }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+  .modal-title { font-size: 1.25rem; font-weight: 700; }
+  .modal-close { background: var(--border); border: none; color: var(--muted); width: 32px; height: 32px; border-radius: 8px; cursor: pointer; font-size: 1.1rem; transition: all .2s; }
+  .modal-close:hover { color: var(--accent2); }
+ 
+  /* ══════════════════════════════════
+     LOGIN PAGE
+  ══════════════════════════════════ */
+  #login-page {
+    display: flex; align-items: center; justify-content: center;
+    min-height: 100vh;
+    background: radial-gradient(ellipse at 30% 20%, rgba(108,99,255,.12) 0%, transparent 60%),
+                radial-gradient(ellipse at 80% 80%, rgba(255,101,132,.08) 0%, transparent 50%),
+                var(--bg);
+  }
+  .login-container {
+    width: 420px; padding: 48px 40px;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 24px;
+    box-shadow: 0 24px 80px rgba(0,0,0,.5);
+    animation: fadeUp .5s ease;
+  }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+  .login-logo { text-align: center; margin-bottom: 32px; }
+  .login-logo .icon { font-size: 2.5rem; margin-bottom: 8px; }
+  .login-logo h1 { font-size: 1.8rem; font-weight: 800; }
+  .login-logo h1 span { color: var(--accent); }
+  .login-logo p { color: var(--muted); font-size: .9rem; margin-top: 4px; }
+  .login-tabs {
+    display: flex; background: var(--surface); border-radius: 10px; padding: 4px;
+    margin-bottom: 28px;
+  }
+  .login-tab {
+    flex: 1; text-align: center; padding: 10px;
+    border-radius: 8px; cursor: pointer;
+    font-weight: 500; font-size: .9rem; color: var(--muted);
+    transition: all .2s;
+  }
+  .login-tab.active { background: var(--card); color: var(--text); box-shadow: 0 2px 8px rgba(0,0,0,.3); }
+  .login-divider {
+    display: flex; align-items: center; gap: 12px; margin: 20px 0;
+    color: var(--muted); font-size: .8rem;
+  }
+  .login-divider::before, .login-divider::after {
+    content: ''; flex: 1; height: 1px; background: var(--border);
+  }
+  .login-footer { text-align: center; margin-top: 20px; color: var(--muted); font-size: .85rem; }
+  .login-footer a { color: var(--accent); cursor: pointer; text-decoration: none; }
+  .demo-info {
+    background: rgba(108,99,255,.08); border: 1px solid rgba(108,99,255,.2);
+    border-radius: 10px; padding: 12px 16px; margin-bottom: 24px;
+    font-size: .82rem; color: var(--muted); line-height: 1.6;
+  }
+  .demo-info strong { color: var(--accent); }
+ 
+  /* ══════════════════════════════════
+     HERO / HOME
+  ══════════════════════════════════ */
+  .hero {
+    padding: 80px 48px 60px;
+    text-align: center;
+    background: radial-gradient(ellipse at 50% -10%, rgba(108,99,255,.15) 0%, transparent 60%);
+    position: relative;
+  }
+  .hero-tag {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(108,99,255,.1); border: 1px solid rgba(108,99,255,.2);
+    color: var(--accent); padding: 6px 14px; border-radius: 20px;
+    font-size: .8rem; font-weight: 600; margin-bottom: 24px;
+  }
+  .hero h1 { font-size: clamp(2.5rem, 5vw, 4rem); font-weight: 800; line-height: 1.1; margin-bottom: 16px; }
+  .hero h1 .grad { background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .hero p { color: var(--muted); font-size: 1.1rem; max-width: 540px; margin: 0 auto 36px; line-height: 1.6; }
+  .hero-stats {
+    display: flex; justify-content: center; gap: 48px; margin-top: 48px;
+    padding-top: 32px; border-top: 1px solid var(--border);
+  }
+  .stat { text-align: center; }
+  .stat-num { font-family: 'Syne', sans-serif; font-size: 2rem; font-weight: 800; color: var(--text); }
+  .stat-num span { color: var(--accent); }
+  .stat-label { color: var(--muted); font-size: .8rem; margin-top: 4px; }
+ 
+  /* ══════════════════════════════════
+     EVENTS PAGE
+  ══════════════════════════════════ */
+  .events-header {
+    padding: 32px 48px 24px;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;
+  }
+  .events-header h2 { font-size: 1.6rem; font-weight: 700; }
+  .search-bar {
+    flex: 1; max-width: 360px;
+    position: relative;
+  }
+  .search-bar input {
+    padding-left: 42px; height: 42px;
+    background: var(--card);
+  }
+  .search-bar .icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+  .filter-tabs {
+    padding: 0 48px 20px;
+    display: flex; gap: 8px; flex-wrap: wrap;
+  }
+  .filter-tab {
+    padding: 7px 18px; border-radius: 20px;
+    background: var(--card); border: 1px solid var(--border);
+    color: var(--muted); font-size: .85rem; font-weight: 500;
+    cursor: pointer; transition: all .2s;
+  }
+  .filter-tab:hover, .filter-tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .events-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 24px; padding: 0 48px 48px;
+  }
+  .event-card { cursor: pointer; }
+  .event-img {
+    height: 180px; display: flex; align-items: center; justify-content: center;
+    font-size: 4rem;
+    position: relative; overflow: hidden;
+  }
+  .event-img::after {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(to bottom, transparent 40%, rgba(0,0,0,.6));
+  }
+  .event-body { padding: 20px; }
+  .event-meta { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .event-title { font-family: 'Syne', sans-serif; font-size: 1.1rem; font-weight: 700; margin-bottom: 8px; }
+  .event-info { color: var(--muted); font-size: .85rem; display: flex; flex-direction: column; gap: 4px; }
+  .event-info span { display: flex; align-items: center; gap: 6px; }
+  .event-footer {
+    padding: 14px 20px; border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .event-price { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1.1rem; }
+  .event-price.free { color: var(--accent3); }
+  .seats-bar { margin: 10px 0 4px; }
+  .seats-track { height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+  .seats-fill { height: 100%; border-radius: 2px; transition: width .5s; }
+  .seats-text { font-size: .75rem; color: var(--muted); margin-top: 4px; }
+ 
+  /* ══════════════════════════════════
+     EVENT DETAIL
+  ══════════════════════════════════ */
+  .detail-hero {
+    height: 260px; display: flex; align-items: center; justify-content: center;
+    font-size: 6rem; position: relative;
+  }
+  .detail-body { padding: 36px 48px; max-width: 900px; }
+  .detail-grid { display: grid; grid-template-columns: 1fr 320px; gap: 32px; margin-top: 24px; }
+  .detail-info-box {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 24px;
+    position: sticky; top: 80px;
+  }
+  .detail-row { display: flex; gap: 12px; margin-bottom: 16px; align-items: flex-start; }
+  .detail-row-icon { width: 36px; height: 36px; border-radius: 8px; background: rgba(108,99,255,.1); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .detail-row-text strong { display: block; font-weight: 500; font-size: .9rem; }
+  .detail-row-text span { color: var(--muted); font-size: .85rem; }
+  .desc-text { color: var(--muted); line-height: 1.7; font-size: .95rem; }
+ 
+  /* ══════════════════════════════════
+     PAYMENT PAGE
+  ══════════════════════════════════ */
+  .payment-container { max-width: 700px; margin: 0 auto; padding: 40px 48px; }
+  .payment-steps { display: flex; gap: 8px; margin-bottom: 36px; align-items: center; }
+  .step { display: flex; align-items: center; gap: 8px; }
+  .step-num {
+    width: 28px; height: 28px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: .8rem; font-weight: 700;
+    background: var(--border); color: var(--muted);
+  }
+  .step.active .step-num { background: var(--accent); color: #fff; }
+  .step.done .step-num { background: var(--accent3); color: #111; }
+  .step-label { font-size: .85rem; color: var(--muted); }
+  .step.active .step-label { color: var(--text); }
+  .step-line { flex: 1; height: 1px; background: var(--border); }
+  .payment-summary {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 24px; margin-bottom: 24px;
+  }
+  .summary-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .summary-row:last-child { border-bottom: none; font-weight: 700; font-size: 1.05rem; }
+  .payment-form { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; }
+  .card-input-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .card-icons { display: flex; gap: 8px; }
+  .card-icon { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; font-size: .75rem; color: var(--muted); }
+ 
+  /* ══════════════════════════════════
+     ORDER HISTORY
+  ══════════════════════════════════ */
+  .orders-container { padding: 40px 48px; max-width: 900px; margin: 0 auto; }
+  .order-card { margin-bottom: 16px; }
+  .order-header {
+    padding: 16px 20px; display: flex; align-items: center; justify-content: space-between;
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    cursor: pointer;
+  }
+  .order-header:hover { border-color: var(--accent); }
+  .order-id { font-family: 'Syne', sans-serif; font-weight: 700; font-size: .95rem; }
+  .order-status { padding: 4px 12px; border-radius: 20px; font-size: .75rem; font-weight: 600; }
+  .status-confirmed { background: rgba(67,233,123,.15); color: var(--accent3); }
+  .status-pending { background: rgba(255,209,102,.15); color: var(--gold); }
+  .status-cancelled { background: rgba(255,101,132,.15); color: var(--accent2); }
+  .order-detail { padding: 20px; background: var(--surface); border: 1px solid var(--border); border-top: none; border-radius: 0 0 var(--radius) var(--radius); }
+ 
+  /* ══════════════════════════════════
+     ADMIN PANEL
+  ══════════════════════════════════ */
+  .admin-container { padding: 32px 48px; }
+  .admin-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 28px; }
+  .admin-stats-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; margin-bottom: 32px; }
+  .admin-stat-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px;
+  }
+  .admin-stat-card .stat-icon { font-size: 1.6rem; margin-bottom: 8px; }
+  .admin-stat-card .num { font-family: 'Syne', sans-serif; font-size: 1.8rem; font-weight: 800; }
+  .admin-stat-card .lbl { color: var(--muted); font-size: .8rem; margin-top: 4px; }
+  .admin-table-wrapper {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); overflow: hidden;
+  }
+  .admin-table { width: 100%; border-collapse: collapse; }
+  .admin-table th {
+    padding: 14px 20px; text-align: left;
+    background: var(--surface); font-size: .8rem; color: var(--muted); font-weight: 600;
+    text-transform: uppercase; letter-spacing: .05em;
+    border-bottom: 1px solid var(--border);
+  }
+  .admin-table td { padding: 14px 20px; border-bottom: 1px solid var(--border); font-size: .9rem; vertical-align: middle; }
+  .admin-table tr:last-child td { border-bottom: none; }
+  .admin-table tr:hover td { background: rgba(108,99,255,.03); }
+  .actions { display: flex; gap: 8px; }
+  .section-title { font-family: 'Syne', sans-serif; font-size: 1.2rem; font-weight: 700; margin-bottom: 16px; }
+  .tabs-row { display: flex; gap: 4px; margin-bottom: 24px; background: var(--surface); padding: 4px; border-radius: 10px; width: fit-content; }
+  .tab-btn {
+    padding: 8px 20px; border-radius: 8px; border: none;
+    font-family: 'DM Sans', sans-serif; font-size: .9rem; font-weight: 500;
+    color: var(--muted); background: none; cursor: pointer; transition: all .2s;
+  }
+  .tab-btn.active { background: var(--card); color: var(--text); }
+ 
+  /* ══════════════════════════════════
+     PROFILE PAGE
+  ══════════════════════════════════ */
+  .profile-container { max-width: 600px; margin: 0 auto; padding: 40px 48px; }
+  .profile-hero {
+    text-align: center; margin-bottom: 36px;
+    padding-bottom: 32px; border-bottom: 1px solid var(--border);
+  }
+  .profile-avatar {
+    width: 80px; height: 80px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif; font-weight: 800; font-size: 2rem;
+    margin: 0 auto 16px;
+    box-shadow: 0 0 0 4px rgba(108,99,255,.2);
+  }
+  .profile-name { font-size: 1.4rem; font-weight: 700; }
+  .profile-email { color: var(--muted); font-size: .9rem; margin-top: 4px; }
+  .profile-badge { display: inline-flex; align-items: center; gap: 6px; background: rgba(108,99,255,.1); border: 1px solid rgba(108,99,255,.2); color: var(--accent); padding: 4px 12px; border-radius: 20px; font-size: .8rem; font-weight: 600; margin-top: 12px; }
+ 
+  /* ══════════════════════════════════
+     REGISTER FORM STEP
+  ══════════════════════════════════ */
+  .register-container { max-width: 560px; margin: 0 auto; padding: 40px 48px; }
+ 
+  /* RESPONSIVE */
+  @media (max-width: 768px) {
+    nav { padding: 0 16px; }
+    .events-grid { padding: 0 16px 32px; grid-template-columns: 1fr; }
+    .events-header, .filter-tabs { padding-left: 16px; padding-right: 16px; }
+    .detail-grid { grid-template-columns: 1fr; }
+    .detail-body { padding: 24px 16px; }
+    .admin-container { padding: 16px; }
+    .admin-stats-grid { grid-template-columns: repeat(2,1fr); }
+    .payment-container, .orders-container, .profile-container, .register-container { padding: 24px 16px; }
+    .hero { padding: 48px 16px 32px; }
+    .hero-stats { gap: 24px; }
+    .card-input-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+ 
+<!-- ══ TOAST ══ -->
+<div id="toast"><span class="toast-icon"></span><span id="toast-msg"></span></div>
+ 
+<!-- ══ NAVIGATION ══ -->
+<nav id="main-nav" style="display:none">
+  <div class="nav-logo" onclick="navigate('events')">
+    <span class="dot"></span>Events<span>Portal - EEC</span>
+  </div>
+  <div class="nav-links" id="nav-links"></div>
+  <div class="nav-user">
+    <div class="avatar" id="nav-avatar" onclick="navigate('profile')"></div>
+    <span id="nav-name" style="font-size:.9rem;font-weight:500"></span>
+    <button class="logout-btn" onclick="logout()">Sign out</button>
+  </div>
+</nav>
+ 
+<!-- ══════════════════════════════════════
+     LOGIN PAGE
+══════════════════════════════════════ -->
+<div id="login-page" class="page active">
+  <div class="login-container">
+    <div class="login-logo">
+      <div class="icon">🎓</div>
+      <h1>Events<span>Portal - EEC</span></h1>
+      <p>College Event Registration Portal</p>
+    </div>
+    <div class="demo-info">
+      <strong>Sample Accounts:</strong><br>
+      Student: <strong>310624205199@eec.srmrmp.edu.in</strong> / <strong>student123</strong><br>
+      Admin: <strong>admin@college.edu</strong> / <strong>admin123</strong>
+    </div>
+    <div class="login-tabs">
+      <div class="login-tab active" onclick="switchLoginTab('student')">Student</div>
+      <div class="login-tab" onclick="switchLoginTab('admin')">Admin</div>
+    </div>
+    <div id="login-form-student">
+      <div class="form-group">
+        <label>College Email</label>
+        <input type="email" id="s-email" placeholder="you@college.edu" value="310624205199@eec.srmrmp.edu.in">
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="s-pass" placeholder="••••••••" value="12345678">
+      </div>
+      <button class="btn btn-primary" style="width:100%;margin-top:8px" onclick="loginStudent()">Log In as Student</button>
+      <div class="login-footer" style="margin-top:16px">
+        Don't have an account? <a onclick="navigate('signup')">Sign Up</a>
+      </div>
+    </div>
+    <div id="login-form-admin" style="display:none">
+      <div class="form-group">
+        <label>Admin Email</label>
+        <input type="email" id="a-email" placeholder="admin@college.edu" value="admin@college.edu">
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="a-pass" placeholder="••••••••" value="admin123">
+      </div>
+      <button class="btn btn-primary" style="width:100%;margin-top:8px" onclick="loginAdmin()">Sign In as Admin</button>
+    </div>
+  </div>
+</div>
+ 
+<!-- ══════════════════════════════════════
+     SIGNUP PAGE
+══════════════════════════════════════ -->
+<div id="signup-page" class="page">
+  <nav style="position:relative;display:flex">
+    <div class="nav-logo" onclick="navigate('login')" style="cursor:pointer;padding:0 32px;height:64px;display:flex;align-items:center;gap:10px;font-family:Syne,sans-serif;font-weight:800;font-size:1.3rem">
+      <span style="color:var(--accent)">◂</span> Back to Login
+    </div>
+  </nav>
+  <div class="register-container">
+    <h2 style="font-size:1.8rem;margin-bottom:6px">Create Account</h2>
+    <p style="color:var(--muted);margin-bottom:28px">Join the EventHub community</p>
+    <div class="form-group">
+      <label>Full Name</label>
+      <input type="text" id="reg-name" placeholder="Enter your name">
+    </div>
+    <div class="form-group">
+      <label>Student ID</label>
+      <input type="text" id="reg-sid" placeholder="310624205199">
+    </div>
+    <div class="form-group">
+      <label>College Email</label>
+      <input type="email" id="reg-email" placeholder="310624205199@eec.srmrmp.edu.in">
+    </div>
+    <div class="form-group">
+      <label>Department</label>
+      <select id="reg-dept">
+        <option value="">Select Department</option>
+        <option>Computer Science Engineering</option>
+        <option>Information Technology</option>
+        <option>Electronics and communication engineering</option>
+        <option>Aids</option>
+        <option>Cyber Security</option>
+        <option>Aiml</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <input type="password" id="reg-pass" placeholder="Min 8 characters">
+    </div>
+    <button class="btn btn-primary" style="width:100%;margin-top:8px" onclick="doRegister()">Create Account</button>
+  </div>
+</div>
+ 
+<!-- ══════════════════════════════════════
+     EVENTS PAGE
+══════════════════════════════════════ -->
+<div id="events-page" class="page">
+  <div class="hero">
+    
+    <h1>Discover <span class="grad">Amazing Events</span><br>at Your Campus</h1>
+    <p>From hackathons to cultural fests — find your tribe, explore your passion, and make memories.</p>
+    <button class="btn btn-primary" onclick="navigate('events-list')">Browse All Events →</button>
+    <div class="hero-stats">
+      <div class="stat"><div class="stat-num" id="stat-events">24<span>+</span></div><div class="stat-label">Events This Semester</div></div>
+      <div class="stat"><div class="stat-num">1<span>.</span>2k</div><div class="stat-label">Students Registered</div></div>
+      <div class="stat"><div class="stat-num">5</div><div class="stat-label">Categories</div></div>
+      <div class="stat"><div class="stat-num" id="stat-upcoming">8</div><div class="stat-label">Upcoming This Week</div></div>
+    </div>
+  </div>
+</div>
+ 
+<!-- ══════════════════════════════════════
+     EVENTS LIST PAGE
+══════════════════════════════════════ -->
+<div id="events-list-page" class="page">
+  <div class="events-header">
+    <div>
+      <h2>All Events</h2>
+      <p style="color:var(--muted);font-size:.85rem;margin-top:4px" id="events-count"></p>
+    </div>
+    <div class="search-bar">
+      <span class="icon">🔍</span>
+      <input type="text" id="search-input" placeholder="Search events..." oninput="renderEventsList()">
+    </div>
+  </div>
+  <div class="filter-tabs" id="filter-tabs">
+    <div class="filter-tab active" data-cat="all" onclick="setFilter('all',this)">All</div>
+    <div class="filter-tab" data-cat="Technology" onclick="setFilter('Technology',this)">Technology</div>
+    <div class="filter-tab" data-cat="Arts" onclick="setFilter('Arts',this)">Arts & Culture</div>
+    <div class="filter-tab" data-cat="Sports" onclick="setFilter('Sports',this)">Sports</div>
+    <div class="filter-tab" data-cat="Business" onclick="setFilter('Business',this)">Business</div>
+    <div class="filter-tab" data-cat="Cultural" onclick="setFilter('Cultural',this)">Cultural</div>
+  </div>
+  <div class="events-grid" id="events-grid"></div>
+</div>
+ 
+<!-- ══════════════════════════════════════
+     EVENT DETAIL PAGE
+══════════════════════════════════════ -->
+<div id="event-detail-page" class="page">
+  <div id="detail-content"></div>
+</div>
+ 
+<!-- ══════════════════════════════════════
+     REGISTER EVENT PAGE
+══════════════════════════════════════ -->
+<div id="register-event-page" class="page">
+  <div class="register-container">
+    <button class="btn btn-ghost btn-sm" onclick="navigate('event-detail')" style="margin-bottom:24px">← Back to Event</button>
+    <h2 style="font-size:1.6rem;margin-bottom:6px">Event Registration</h2>
+    <p style="color:var(--muted);margin-bottom:28px" id="reg-event-name"></p>
+    <div id="reg-form-content">
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:24px">
+        <div style="font-weight:600;margin-bottom:12px">Your Information</div>
+        <div class="form-group"><label>Full Name</label><input type="text" id="rf-name" readonly></div>
+        <div class="form-group"><label>Student ID</label><input type="text" id="rf-sid" readonly></div>
+        <div class="form-group"><label>Email</label><input type="email" id="rf-email" readonly></div>
+        <div class="form-group"><label>Department</label><input type="text" id="rf-dept" readonly></div>
+      </div>
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:24px">
+        <div style="font-weight:600;margin-bottom:12px">Additional Details</div>
+        <div class="form-group">
+          <label>T-Shirt Size</label>
+          <select id="rf-tshirt"><option>XS</option><option>S</option><option selected>M</option><option>L</option><option>XL</option><option>XXL</option></select>
+        </div>
+        <div class="form-group">
+          <label>Dietary Preference</label>
+          <select id="rf-diet"><option>No preference</option><option>Vegetarian</option><option>Vegan</option><option>Halal</option><option>Gluten-free</option></select>
+        </div>
+        <div class="form-group">
+          <label>Special Requirements (optional)</label>
+          <textarea id="rf-special" placeholder="Any accessibility needs or special requests..."></textarea>
+        </div>
+      </div>
+      <div id="reg-price-box" style="background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:24px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div style="font-weight:600">Registration Fee</div>
+            <div style="color:var(--muted);font-size:.85rem;margin-top:4px" id="reg-price-label"></div>
+          </div>
+          <div style="font-family:Syne,sans-serif;font-size:1.4rem;font-weight:800;color:var(--accent)" id="reg-price-display"></div>
+        </div>
+      </div>
+      <button class="btn btn-gold" style="width:100%" onclick="proceedToPayment()">Continue to Payment →</button>
+    </div>
+  </div>
+</div>
+ 
+<!-- ══════════════════════════════════════
+     PAYMENT PAGE
+══════════════════════════════════════ -->
+<div id="payment-page" class="page">
+  <div class="payment-container">
+    <div class="payment-steps">
+      <div class="step done"><div class="step-num">✓</div><div class="step-label">Register</div></div>
+      <div class="step-line"></div>
+      <div class="step active"><div class="step-num">2</div><div class="step-label">Payment</div></div>
+      <div class="step-line"></div>
+      <div class="step"><div class="step-num">3</div><div class="step-label">Confirm</div></div>
+    </div>
+    <h2 style="font-size:1.6rem;margin-bottom:24px">Complete Payment</h2>
+    <div class="payment-summary">
+      <div style="font-weight:600;margin-bottom:12px;font-family:Syne,sans-serif">Order Summary</div>
+      <div class="summary-row"><span id="pay-event-name" style="color:var(--muted)"></span><span></span></div>
+      <div class="summary-row"><span>Registration Fee</span><span id="pay-fee"></span></div>
+      <div class="summary-row"><span>Processing Fee</span><span id="pay-proc"></span></div>
+      <div class="summary-row"><span style="font-family:Syne,sans-serif">Total</span><span id="pay-total" style="color:var(--accent)"></span></div>
+    </div>
+    <div class="payment-form">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+        <div style="font-weight:600;font-family:Syne,sans-serif">Card Details</div>
+        <div class="card-icons">
+          <div class="card-icon">VISA</div>
+          <div class="card-icon">MC</div>
+          <div class="card-icon">AMEX</div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Cardholder Name</label>
+        <input type="text" id="pay-name" placeholder="John Smith" value="">
+      </div>
+      <div class="form-group">
+        <label>Card Number</label>
+        <input type="text" id="pay-card" placeholder="1234 5678 9012 3456" maxlength="19" oninput="formatCard(this)">
+      </div>
+      <div class="card-input-row">
+        <div class="form-group">
+          <label>Expiry Date</label>
+          <input type="text" id="pay-exp" placeholder="MM/YY" maxlength="5" oninput="formatExp(this)">
+        </div>
+        <div class="form-group">
+          <label>CVV</label>
+          <input type="text" id="pay-cvv" placeholder="•••" maxlength="3">
+        </div>
+      </div>
+      <div id="free-pay-msg" style="display:none;background:rgba(67,233,123,.08);border:1px solid rgba(67,233,123,.2);border-radius:10px;padding:16px;text-align:center;color:var(--accent3)">
+        🎉 This event is <strong>FREE</strong> — no payment required!
+      </div>
+      <button class="btn btn-gold" style="width:100%;margin-top:8px" onclick="processPayment()">
+        <span id="pay-btn-text">Pay Now →</span>
+      </button>
+    </div>
+  </div>
+</div>
+ 
+<!-- ══════════════════════════════════════
+     CONFIRMATION PAGE
+══════════════════════════════════════ -->
+<div id="confirm-page" class="page">
+  <div style="max-width:520px;margin:60px auto;padding:0 24px;text-align:center">
+    <div style="font-size:4rem;margin-bottom:16px;animation:bounce .6s ease infinite alternate">🎊</div>
+    <h2 style="font-size:2rem;margin-bottom:8px">You're Registered!</h2>
+    <p style="color:var(--muted);margin-bottom:32px">Your spot has been confirmed. Check your email for details.</p>
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:20px;padding:28px;margin-bottom:28px;text-align:left">
+      <div style="font-weight:700;font-family:Syne,sans-serif;font-size:1.1rem;margin-bottom:16px" id="conf-event"></div>
+      <div style="display:flex;flex-direction:column;gap:8px;color:var(--muted);font-size:.9rem">
+        <div>📋 Order ID: <span id="conf-order" style="color:var(--text);font-weight:600"></span></div>
+        <div>💰 Amount Paid: <span id="conf-amount" style="color:var(--accent3);font-weight:600"></span></div>
+        <div>📅 Date: <span id="conf-event-date" style="color:var(--text)"></span></div>
+        <div>📧 Confirmation sent to: <span id="conf-email" style="color:var(--text)"></span></div>
+      </div>
+    </div>
+    <div style="display:flex;gap:12px;justify-content:center">
+      <button class="btn btn-primary" onclick="navigate('orders')">View Order History</button>
+      <button class="btn btn-ghost" onclick="navigate('events-list')">Browse More Events</button>
+    </div>
+  </div>
+</div>
+<style>@keyframes bounce{from{transform:scale(1)}to{transform:scale(1.1)}}</style>
+ 
+<!-- ══════════════════════════════════════
+     ORDER HISTORY PAGE
+══════════════════════════════════════ -->
+<div id="orders-page" class="page">
+  <div class="orders-container">
+    <h2 style="font-size:1.6rem;margin-bottom:6px">Order History</h2>
+    <p style="color:var(--muted);margin-bottom:28px">All your event registrations</p>
+    <div id="orders-list"></div>
+  </div>
+</div>
+ 
+<!-- ══════════════════════════════════════
+     PROFILE PAGE
+══════════════════════════════════════ -->
+<div id="profile-page" class="page">
+  <div class="profile-container">
+    <div class="profile-hero">
+      <div class="profile-avatar" id="prof-avatar"></div>
+      <div class="profile-name" id="prof-name"></div>
+      <div class="profile-email" id="prof-email"></div>
+      <div class="profile-badge">🎓 <span id="prof-dept"></span></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:28px">
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;text-align:center">
+        <div style="font-family:Syne,sans-serif;font-size:1.8rem;font-weight:800;color:var(--accent)" id="prof-reg-count">0</div>
+        <div style="color:var(--muted);font-size:.8rem;margin-top:4px">Events Registered</div>
+      </div>
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;text-align:center">
+        <div style="font-family:Syne,sans-serif;font-size:1.8rem;font-weight:800;color:var(--gold)" id="prof-spent">₹0</div>
+        <div style="color:var(--muted);font-size:.8rem;margin-top:4px">Total Spent</div>
+      </div>
+    </div>
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:24px">
+      <div style="font-weight:700;font-family:Syne,sans-serif;margin-bottom:18px">Account Details</div>
+      <div class="form-group"><label>Full Name</label><input type="text" id="pf-name"><br></div>
+      <div class="form-group"><label>Student ID</label><input type="text" id="pf-sid" readonly></div>
+      <div class="form-group"><label>Department</label><input type="text" id="pf-dept"></div>
+      <div class="form-group"><label>Phone</label><input type="text" id="pf-phone" placeholder="+91 98765 43210"></div>
+      <button class="btn btn-primary btn-sm" onclick="saveProfile()">Save Changes</button>
+    </div>
+  </div>
+</div>
+ 
+<!-- ══════════════════════════════════════
+     ADMIN PANEL
+══════════════════════════════════════ -->
+<div id="admin-page" class="page">
+  <div class="admin-container">
+    <div class="admin-header">
+      <div>
+        <h2 style="font-size:1.6rem">Admin Dashboard</h2>
+        <p style="color:var(--muted);font-size:.85rem;margin-top:4px">Manage events, registrations & students</p>
+      </div>
+      <button class="btn btn-primary" onclick="openAddEvent()">+ Add New Event</button>
+    </div>
+    <div class="admin-stats-grid" id="admin-stats"></div>
+    <div class="tabs-row">
+      <button class="tab-btn active" onclick="adminTab('events',this)">Events</button>
+      <button class="tab-btn" onclick="adminTab('registrations',this)">Registrations</button>
+      <button class="tab-btn" onclick="adminTab('students',this)">Students</button>
+    </div>
+    <div id="admin-tab-content"></div>
+  </div>
+</div>
+ 
+<!-- ══════════════════════════════════════
+     ADD / EDIT EVENT MODAL
+══════════════════════════════════════ -->
+<div class="modal-overlay" id="event-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title">Add New Event</div>
+      <button class="modal-close" onclick="closeModal('event-modal')">✕</button>
+    </div>
+    <div class="form-group"><label>Event Title</label><input type="text" id="m-title" placeholder="e.g., TechFest 2025"></div>
+    <div class="form-group"><label>Category</label>
+      <select id="m-cat">
+        <option>Technology</option><option>Arts</option><option>Sports</option><option>Business</option><option>Cultural</option>
+      </select>
+    </div>
+    <div class="form-group"><label>Description</label><textarea id="m-desc" placeholder="Event description..."></textarea></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+      <div class="form-group"><label>Date</label><input type="date" id="m-date"></div>
+      <div class="form-group"><label>Time</label><input type="time" id="m-time"></div>
+    </div>
+    <div class="form-group"><label>Venue</label><input type="text" id="m-venue" placeholder="e.g., Main Auditorium"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+      <div class="form-group"><label>Total Seats</label><input type="number" id="m-seats" placeholder="100" min="1"></div>
+      <div class="form-group"><label>Price (₹, 0 = Free)</label><input type="number" id="m-price" placeholder="0" min="0"></div>
+    </div>
+    <div class="form-group">
+      <label>Event Emoji</label>
+      <select id="m-emoji">
+        <option value="🚀">🚀 Rocket (Tech)</option><option value="🎨">🎨 Art</option><option value="⚽">⚽ Sports</option>
+        <option value="💼">💼 Business</option><option value="🎭">🎭 Cultural</option><option value="🎵">🎵 Music</option>
+        <option value="🔬">🔬 Science</option><option value="🏆">🏆 Competition</option><option value="🌟">🌟 Special</option>
+      </select>
+    </div>
+    <div style="display:flex;gap:12px;margin-top:8px">
+      <button class="btn btn-primary" style="flex:1" onclick="saveEvent()">Save Event</button>
+      <button class="btn btn-ghost" onclick="closeModal('event-modal')">Cancel</button>
+    </div>
+  </div>
+</div>
+ 
+<!-- DELETE CONFIRM MODAL -->
+<div class="modal-overlay" id="delete-modal">
+  <div class="modal" style="max-width:400px;text-align:center">
+    <div style="font-size:3rem;margin-bottom:12px">⚠️</div>
+    <div class="modal-title" style="margin-bottom:8px">Delete Event?</div>
+    <p style="color:var(--muted);font-size:.9rem;margin-bottom:24px">This will permanently delete the event and all registrations. This action cannot be undone.</p>
+    <div style="display:flex;gap:12px;justify-content:center">
+      <button class="btn btn-danger" onclick="confirmDelete()">Delete Event</button>
+      <button class="btn btn-ghost" onclick="closeModal('delete-modal')">Cancel</button>
+    </div>
+  </div>
+</div>
+ 
+<script>
+// ══════════════════════════════════════
+// DATA STORE
+// ══════════════════════════════════════
+let currentUser = null;
+let currentPage = 'login';
+let selectedEvent = null;
+let filterCategory = 'all';
+let editingEventId = null;
+let deleteEventId = null;
+let currentAdminTab = 'events';
+ 
+const ADMIN = { email: 'admin@college.edu', password: 'admin123', name: 'Admin', role: 'admin' };
+const STUDENT = { email: 'student@college.edu', password: 'student123', name: 'Alex Johnson', role: 'student', id: 'STU2024001', dept: 'Computer Science' };
+ 
+let users = [
+  { ...STUDENT },
+  { email: 'jane@college.edu', password: 'pass123', name: 'Jane Smith', role: 'student', id: 'STU2024002', dept: 'Engineering' },
+];
+ 
+const COLORS = {
+  Technology: { bg: 'linear-gradient(135deg, #1a1a3e 0%, #2d1b69 100%)', badge: 'badge-tech' },
+  Arts:       { bg: 'linear-gradient(135deg, #3e1a2a 0%, #6b1f3a 100%)', badge: 'badge-arts' },
+  Sports:     { bg: 'linear-gradient(135deg, #0d2e1a 0%, #1a5c34 100%)', badge: 'badge-sports' },
+  Business:   { bg: 'linear-gradient(135deg, #2e2800 0%, #5c4f00 100%)', badge: 'badge-biz' },
+  Cultural:   { bg: 'linear-gradient(135deg, #2e1a00 0%, #5c3600 100%)', badge: 'badge-cultural' },
+};
+ 
+let events = [
+  { id: 1, title: 'TechFest 2025', cat: 'Technology', emoji: '🚀', date: '2025-03-15', time: '09:00', venue: 'Main Auditorium', seats: 200, registered: 142, price: 299, desc: 'The biggest tech festival of the year featuring hackathons, workshops, coding competitions, guest lectures from industry experts, and startup pitching competitions. Join us for 3 days of pure innovation!' },
+  { id: 2, title: 'Annual Art Exhibition', cat: 'Arts', emoji: '🎨', date: '2025-03-20', time: '11:00', venue: 'Art Gallery Wing B', seats: 80, registered: 34, price: 0, desc: 'Showcase your artistic talents in our annual exhibition. Open to all mediums — painting, sculpture, digital art, photography, and mixed media. A jury of renowned artists will judge entries.' },
+  { id: 3, title: 'Inter-College Cricket', cat: 'Sports', emoji: '⚽', date: '2025-03-22', time: '08:00', venue: 'Main Sports Ground', seats: 150, registered: 148, price: 150, desc: 'Annual inter-college cricket tournament. Teams of 11 players compete in a round-robin format followed by knockout rounds. Trophies, medals, and cash prizes for winners.' },
+  { id: 4, title: 'Business Plan Competition', cat: 'Business', emoji: '💼', date: '2025-04-01', time: '10:00', venue: 'Seminar Hall 3', seats: 60, registered: 28, price: 500, desc: 'Present your business idea to a panel of VCs and entrepreneurs. Top 3 teams win seed funding and mentorship. Categories: Tech Startups, Social Enterprise, and Consumer Products.' },
+  { id: 5, title: 'Cultural Night Extravaganza', cat: 'Cultural', emoji: '🎭', date: '2025-04-05', time: '17:00', venue: 'Open Air Theatre', seats: 500, registered: 312, price: 199, desc: 'A spectacular evening of dance, music, drama, and cultural performances celebrating diversity. International food stalls, fashion show, and celebrity performance to wrap up the night!' },
+  { id: 6, title: 'Music Fest Live', cat: 'Arts', emoji: '🎵', date: '2025-04-10', time: '16:00', venue: 'Campus Amphitheatre', seats: 300, registered: 201, price: 399, desc: 'Three bands, one epic night. Local college bands battle it out in front of live audience. Acoustic sets, rock performances, and surprise DJ act. Food and beverages available on site.' },
+  { id: 7, title: 'Science Olympiad 2025', cat: 'Technology', emoji: '🔬', date: '2025-04-12', time: '09:00', venue: 'Science Block', seats: 120, registered: 67, price: 0, desc: 'Free entry! Compete in physics, chemistry, biology, and maths olympiads. Individual and team categories available. Winners represent the college at state level competitions.' },
+  { id: 8, title: 'Entrepreneurship Summit', cat: 'Business', emoji: '🌟', date: '2025-04-18', time: '09:30', venue: 'Convention Center', seats: 250, registered: 89, price: 799, desc: 'Two-day summit featuring keynote speakers from top companies, networking sessions, startup expo, and workshops on product building, fundraising, and growth hacking. Certificate provided.' },
+];
+ 
+let orders = [
+  { id: 'ORD-001', userId: 'student@college.edu', eventId: 5, amount: 199, fee: 9, status: 'confirmed', date: '2025-02-20', eventTitle: 'Cultural Night Extravaganza', eventDate: '2025-04-05' },
+  { id: 'ORD-002', userId: 'student@college.edu', eventId: 2, amount: 0, fee: 0, status: 'confirmed', date: '2025-02-22', eventTitle: 'Annual Art Exhibition', eventDate: '2025-03-20' },
+];
+ 
+// ══════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════
+function navigate(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const id = page + '-page';
+  const el = document.getElementById(id);
+  if (el) {
+    el.classList.add('active');
+    currentPage = page;
+    window.scrollTo(0, 0);
+  }
+  updateNav();
+  if (page === 'events-list') renderEventsList();
+  if (page === 'orders') renderOrders();
+  if (page === 'admin') renderAdmin();
+  if (page === 'profile') renderProfile();
+  if (page === 'events') renderHomeStat();
+}
+ 
+function updateNav() {
+  const nav = document.getElementById('main-nav');
+  const noNav = ['login', 'signup'];
+  if (noNav.includes(currentPage) || !currentUser) {
+    nav.style.display = 'none'; return;
+  }
+  nav.style.display = 'flex';
+  document.getElementById('nav-avatar').textContent = currentUser.name[0].toUpperCase();
+  document.getElementById('nav-name').textContent = currentUser.name;
+  const links = document.getElementById('nav-links');
+  if (currentUser.role === 'admin') {
+    links.innerHTML = `
+      <button class="nav-btn ${currentPage==='admin'?'active':''}" onclick="navigate('admin')">Dashboard</button>
+    `;
+  } else {
+    links.innerHTML = `
+      <button class="nav-btn ${currentPage==='events'?'active':''}" onclick="navigate('events')">Home</button>
+      <button class="nav-btn ${currentPage==='events-list'?'active':''}" onclick="navigate('events-list')">Events</button>
+      <button class="nav-btn ${currentPage==='orders'?'active':''}" onclick="navigate('orders')">My Orders</button>
+    `;
+  }
+}
+ 
+// ══════════════════════════════════════
+// AUTH
+// ══════════════════════════════════════
+let loginMode = 'student';
+function switchLoginTab(mode) {
+  loginMode = mode;
+  document.querySelectorAll('.login-tab').forEach((t,i) => t.classList.toggle('active', (mode==='student'?i===0:i===1)));
+  document.getElementById('login-form-student').style.display = mode==='student'?'block':'none';
+  document.getElementById('login-form-admin').style.display = mode==='admin'?'block':'none';
+}
+ 
+function loginStudent() {
+  const email = document.getElementById('s-email').value.trim();
+  const pass = document.getElementById('s-pass').value;
+  const user = users.find(u => u.email === email && u.password === pass && u.role === 'student');
+  if (!user) { toast('❌', 'Invalid credentials. Try student@college.edu / student123'); return; }
+  currentUser = user;
+  toast('👋', `Welcome back, ${user.name}!`);
+  navigate('events');
+}
+ 
+function loginAdmin() {
+  const email = document.getElementById('a-email').value.trim();
+  const pass = document.getElementById('a-pass').value;
+  if (email === ADMIN.email && pass === ADMIN.password) {
+    currentUser = { ...ADMIN };
+    toast('🔐', 'Admin access granted');
+    navigate('admin');
+  } else {
+    toast('❌', 'Invalid admin credentials');
+  }
+}
+ 
+function doRegister() {
+  const name = document.getElementById('reg-name').value.trim();
+  const sid = document.getElementById('reg-sid').value.trim();
+  const email = document.getElementById('reg-email').value.trim();
+  const dept = document.getElementById('reg-dept').value;
+  const pass = document.getElementById('reg-pass').value;
+  if (!name||!sid||!email||!dept||!pass) { toast('⚠️','Please fill all fields'); return; }
+  if (pass.length < 6) { toast('⚠️','Password must be at least 6 characters'); return; }
+  if (users.find(u=>u.email===email)) { toast('❌','Email already registered'); return; }
+  const newUser = { name, id: sid, email, dept, password: pass, role: 'student' };
+  users.push(newUser);
+  currentUser = newUser;
+  toast('🎉','Account created! Welcome to EventHub!');
+  navigate('events');
+}
+ 
+function logout() {
+  currentUser = null;
+  navigate('login');
+  toast('👋','Logged out successfully');
+}
+ 
+// ══════════════════════════════════════
+// EVENTS
+// ══════════════════════════════════════
+function renderHomeStat() {
+  document.getElementById('stat-events').innerHTML = events.length + '<span>+</span>';
+}
+ 
+function setFilter(cat, el) {
+  filterCategory = cat;
+  document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  renderEventsList();
+}
+ 
+function renderEventsList() {
+  const q = (document.getElementById('search-input')?.value || '').toLowerCase();
+  let list = events;
+  if (filterCategory !== 'all') list = list.filter(e => e.cat === filterCategory);
+  if (q) list = list.filter(e => e.title.toLowerCase().includes(q) || e.desc.toLowerCase().includes(q) || e.venue.toLowerCase().includes(q));
+  document.getElementById('events-count').textContent = `${list.length} event${list.length!==1?'s':''} found`;
+  document.getElementById('events-grid').innerHTML = list.map(e => eventCard(e)).join('');
+}
+ 
+function eventCard(e) {
+  const color = COLORS[e.cat] || COLORS.Technology;
+  const pct = Math.round((e.registered / e.seats) * 100);
+  const fillColor = pct > 90 ? 'var(--accent2)' : pct > 70 ? 'var(--gold)' : 'var(--accent3)';
+  const price = e.price === 0 ? '<span class="event-price free">FREE</span>' : `<span class="event-price">₹${e.price}</span>`;
+  const full = e.registered >= e.seats;
+  return `<div class="card event-card" onclick="viewEvent(${e.id})">
+    <div class="event-img" style="background:${color.bg}">${e.emoji}</div>
+    <div class="event-body">
+      <div class="event-meta">
+        <span class="badge ${color.badge}">${e.cat}</span>
+        ${full ? '<span class="badge" style="background:rgba(255,101,132,.15);color:var(--accent2)">FULL</span>' : ''}
+      </div>
+      <div class="event-title">${e.title}</div>
+      <div class="event-info">
+        <span>📅 ${formatDate(e.date)} at ${formatTime(e.time)}</span>
+        <span>📍 ${e.venue}</span>
+      </div>
+      <div class="seats-bar">
+        <div class="seats-track"><div class="seats-fill" style="width:${pct}%;background:${fillColor}"></div></div>
+        <div class="seats-text">${e.registered}/${e.seats} registered · ${e.seats - e.registered} seats left</div>
+      </div>
+    </div>
+    <div class="event-footer">${price}<button class="btn btn-primary btn-sm" onclick="event.stopPropagation();viewEvent(${e.id})">${full?'View':'Register'}</button></div>
+  </div>`;
+}
+ 
+function viewEvent(id) {
+  selectedEvent = events.find(e => e.id === id);
+  if (!selectedEvent) return;
+  const color = COLORS[selectedEvent.cat] || COLORS.Technology;
+  const full = selectedEvent.registered >= selectedEvent.seats;
+  const alreadyReg = orders.some(o => o.userId === currentUser?.email && o.eventId === id);
+  document.getElementById('detail-content').innerHTML = `
+    <button class="btn btn-ghost btn-sm" style="margin:24px 48px 0" onclick="navigate('events-list')">← Back to Events</button>
+    <div class="detail-hero" style="background:${color.bg}">${selectedEvent.emoji}</div>
+    <div class="detail-body">
+      <span class="badge ${color.badge}" style="margin-bottom:12px">${selectedEvent.cat}</span>
+      <h1 style="font-size:2rem;font-weight:800;margin-bottom:8px">${selectedEvent.title}</h1>
+      <p class="desc-text">${selectedEvent.desc}</p>
+      <div class="detail-grid">
+        <div>
+          <h3 style="margin:24px 0 12px;font-size:1.1rem">Event Details</h3>
+          <div class="detail-row"><div class="detail-row-icon">📅</div><div class="detail-row-text"><strong>Date & Time</strong><span>${formatDate(selectedEvent.date)} at ${formatTime(selectedEvent.time)}</span></div></div>
+          <div class="detail-row"><div class="detail-row-icon">📍</div><div class="detail-row-text"><strong>Venue</strong><span>${selectedEvent.venue}</span></div></div>
+          <div class="detail-row"><div class="detail-row-icon">👥</div><div class="detail-row-text"><strong>Capacity</strong><span>${selectedEvent.registered} / ${selectedEvent.seats} seats filled</span></div></div>
+          <div class="detail-row"><div class="detail-row-icon">💰</div><div class="detail-row-text"><strong>Registration Fee</strong><span>${selectedEvent.price === 0 ? 'FREE' : '₹' + selectedEvent.price}</span></div></div>
+        </div>
+        <div class="detail-info-box">
+          <div style="font-family:Syne,sans-serif;font-size:1.6rem;font-weight:800;margin-bottom:4px">${selectedEvent.price===0?'<span style="color:var(--accent3)">FREE</span>':'₹'+selectedEvent.price}</div>
+          <div style="color:var(--muted);font-size:.85rem;margin-bottom:20px">per person</div>
+          ${alreadyReg ? `<div style="background:rgba(67,233,123,.08);border:1px solid rgba(67,233,123,.2);border-radius:10px;padding:14px;text-align:center;color:var(--accent3);font-weight:600">✓ Already Registered</div>` :
+            full ? `<button class="btn btn-ghost" style="width:100%" disabled>Event Full</button>` :
+            `<button class="btn btn-gold" style="width:100%" onclick="startRegister()">Register Now →</button>`}
+          <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border)">
+            <div style="font-size:.8rem;color:var(--muted);margin-bottom:8px">Availability</div>
+            <div class="seats-track" style="height:6px"><div class="seats-fill" style="width:${Math.round(selectedEvent.registered/selectedEvent.seats*100)}%;background:var(--accent)"></div></div>
+            <div style="font-size:.8rem;color:var(--muted);margin-top:6px">${selectedEvent.seats - selectedEvent.registered} seats left</div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  navigate('event-detail');
+}
+ 
+function startRegister() {
+  if (!currentUser) { navigate('login'); return; }
+  document.getElementById('reg-event-name').textContent = selectedEvent.title;
+  document.getElementById('rf-name').value = currentUser.name || '';
+  document.getElementById('rf-sid').value = currentUser.id || '';
+  document.getElementById('rf-email').value = currentUser.email || '';
+  document.getElementById('rf-dept').value = currentUser.dept || '';
+  document.getElementById('reg-price-display').textContent = selectedEvent.price === 0 ? 'FREE' : '₹' + selectedEvent.price;
+  document.getElementById('reg-price-label').textContent = selectedEvent.price === 0 ? 'No payment required' : 'Includes all event materials';
+  navigate('register-event');
+}
+ 
+function proceedToPayment() {
+  const proc = selectedEvent.price > 0 ? Math.round(selectedEvent.price * 0.05) : 0;
+  document.getElementById('pay-event-name').textContent = selectedEvent.title;
+  document.getElementById('pay-fee').textContent = selectedEvent.price === 0 ? 'FREE' : '₹' + selectedEvent.price;
+  document.getElementById('pay-proc').textContent = proc === 0 ? '₹0' : '₹' + proc;
+  document.getElementById('pay-total').textContent = selectedEvent.price === 0 ? 'FREE' : '₹' + (selectedEvent.price + proc);
+  document.getElementById('pay-name').value = currentUser.name;
+  const freeMsg = document.getElementById('free-pay-msg');
+  const cardForm = document.querySelectorAll('#payment-page .form-group');
+  if (selectedEvent.price === 0) {
+    freeMsg.style.display = 'block';
+    cardForm.forEach(f => f.style.display = 'none');
+    document.getElementById('pay-btn-text').textContent = 'Confirm Registration →';
+  } else {
+    freeMsg.style.display = 'none';
+    cardForm.forEach(f => f.style.display = 'block');
+    document.getElementById('pay-btn-text').textContent = 'Pay Now →';
+  }
+  navigate('payment');
+}
+ 
+function processPayment() {
+  if (selectedEvent.price > 0) {
+    const card = document.getElementById('pay-card').value.replace(/\s/g,'');
+    const exp = document.getElementById('pay-exp').value;
+    const cvv = document.getElementById('pay-cvv').value;
+    if (card.length < 16 || !exp || cvv.length < 3) { toast('❌','Please fill valid card details'); return; }
+  }
+  // Register
+  const proc = selectedEvent.price > 0 ? Math.round(selectedEvent.price * 0.05) : 0;
+  const orderId = 'ORD-' + String(orders.length + 1).padStart(3,'0');
+  orders.push({ id: orderId, userId: currentUser.email, eventId: selectedEvent.id, amount: selectedEvent.price, fee: proc, status: 'confirmed', date: new Date().toISOString().split('T')[0], eventTitle: selectedEvent.title, eventDate: selectedEvent.date });
+  selectedEvent.registered = Math.min(selectedEvent.registered + 1, selectedEvent.seats);
+  document.getElementById('conf-event').textContent = selectedEvent.title;
+  document.getElementById('conf-order').textContent = orderId;
+  document.getElementById('conf-amount').textContent = selectedEvent.price === 0 ? 'FREE' : '₹' + (selectedEvent.price + proc);
+  document.getElementById('conf-event-date').textContent = formatDate(selectedEvent.date);
+  document.getElementById('conf-email').textContent = currentUser.email;
+  navigate('confirm');
+  toast('🎉','Registration successful!');
+}
+ 
+// ══════════════════════════════════════
+// ORDERS
+// ══════════════════════════════════════
+function renderOrders() {
+  const myOrders = orders.filter(o => o.userId === currentUser?.email);
+  const el = document.getElementById('orders-list');
+  if (!myOrders.length) {
+    el.innerHTML = `<div style="text-align:center;padding:60px 0;color:var(--muted)">
+      <div style="font-size:3rem;margin-bottom:12px">📭</div>
+      <div style="font-size:1.1rem;margin-bottom:8px">No registrations yet</div>
+      <p style="font-size:.9rem">Browse events and register to see your orders here.</p>
+      <button class="btn btn-primary" style="margin-top:20px" onclick="navigate('events-list')">Browse Events</button>
+    </div>`; return;
+  }
+  el.innerHTML = myOrders.reverse().map(o => `
+    <div class="card order-card">
+      <div class="order-header" onclick="toggleOrder('${o.id}')">
+        <div>
+          <div class="order-id">${o.eventTitle}</div>
+          <div style="color:var(--muted);font-size:.82rem;margin-top:3px">${o.id} · ${formatDate(o.date)}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px">
+          <span class="order-status status-${o.status}">${o.status.charAt(0).toUpperCase()+o.status.slice(1)}</span>
+          <span style="color:var(--muted)">▾</span>
+        </div>
+      </div>
+      <div class="order-detail" id="od-${o.id}" style="display:none">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;font-size:.9rem">
+          <div><div style="color:var(--muted);font-size:.8rem;margin-bottom:4px">Event Date</div><div>${formatDate(o.eventDate)}</div></div>
+          <div><div style="color:var(--muted);font-size:.8rem;margin-bottom:4px">Amount Paid</div><div style="font-weight:600;color:var(--accent)">${o.amount===0?'FREE':'₹'+(o.amount+o.fee)}</div></div>
+          <div><div style="color:var(--muted);font-size:.8rem;margin-bottom:4px">Booking Fee</div><div>₹${o.fee}</div></div>
+          <div><div style="color:var(--muted);font-size:.8rem;margin-bottom:4px">Order ID</div><div style="font-family:monospace">${o.id}</div></div>
+        </div>
+        <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border);display:flex;gap:8px">
+          <button class="btn btn-ghost btn-sm">📥 Download Ticket</button>
+          <button class="btn btn-ghost btn-sm">📧 Resend Email</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+ 
+function toggleOrder(id) {
+  const el = document.getElementById('od-' + id);
+  el.style.display = el.style.display === 'none' ? 'block' : 'none';
+}
+ 
+// ══════════════════════════════════════
+// PROFILE
+// ══════════════════════════════════════
+function renderProfile() {
+  const u = currentUser;
+  document.getElementById('prof-avatar').textContent = u.name[0].toUpperCase();
+  document.getElementById('prof-name').textContent = u.name;
+  document.getElementById('prof-email').textContent = u.email;
+  document.getElementById('prof-dept').textContent = u.dept || 'Student';
+  document.getElementById('pf-name').value = u.name || '';
+  document.getElementById('pf-sid').value = u.id || '';
+  document.getElementById('pf-dept').value = u.dept || '';
+  document.getElementById('pf-phone').value = u.phone || '';
+  const myOrders = orders.filter(o => o.userId === u.email);
+  document.getElementById('prof-reg-count').textContent = myOrders.length;
+  const spent = myOrders.reduce((a,o) => a + o.amount + o.fee, 0);
+  document.getElementById('prof-spent').textContent = '₹' + spent;
+}
+ 
+function saveProfile() {
+  currentUser.name = document.getElementById('pf-name').value;
+  currentUser.dept = document.getElementById('pf-dept').value;
+  currentUser.phone = document.getElementById('pf-phone').value;
+  const u = users.find(u => u.email === currentUser.email);
+  if (u) { u.name = currentUser.name; u.dept = currentUser.dept; u.phone = currentUser.phone; }
+  document.getElementById('nav-name').textContent = currentUser.name;
+  document.getElementById('nav-avatar').textContent = currentUser.name[0].toUpperCase();
+  renderProfile();
+  toast('✅','Profile updated successfully!');
+}
+ 
+// ══════════════════════════════════════
+// ADMIN
+// ══════════════════════════════════════
+function renderAdmin() {
+  const totalReg = events.reduce((a,e) => a+e.registered, 0);
+  const revenue = orders.reduce((a,o) => a+o.amount+o.fee, 0);
+  document.getElementById('admin-stats').innerHTML = `
+    <div class="admin-stat-card"><div class="stat-icon">📅</div><div class="num">${events.length}</div><div class="lbl">Total Events</div></div>
+    <div class="admin-stat-card"><div class="stat-icon">👥</div><div class="num">${totalReg}</div><div class="lbl">Registrations</div></div>
+    <div class="admin-stat-card"><div class="stat-icon">💰</div><div class="num">₹${revenue.toLocaleString()}</div><div class="lbl">Revenue</div></div>
+    <div class="admin-stat-card"><div class="stat-icon">🎓</div><div class="num">${users.filter(u=>u.role==='student').length}</div><div class="lbl">Students</div></div>`;
+  adminTab(currentAdminTab);
+}
+ 
+function adminTab(tab, el) {
+  currentAdminTab = tab;
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  if (el) el.classList.add('active');
+  else document.querySelectorAll('.tab-btn').forEach(b => { if(b.textContent.toLowerCase().includes(tab)) b.classList.add('active'); });
+  const c = document.getElementById('admin-tab-content');
+  if (tab === 'events') {
+    c.innerHTML = `<div class="section-title">All Events (${events.length})</div>
+    <div class="admin-table-wrapper"><table class="admin-table">
+      <thead><tr><th>Event</th><th>Category</th><th>Date</th><th>Venue</th><th>Seats</th><th>Price</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>${events.map(e=>`<tr>
+        <td><div style="font-weight:600">${e.emoji} ${e.title}</div></td>
+        <td><span class="badge ${COLORS[e.cat]?.badge||'badge-tech'}">${e.cat}</span></td>
+        <td>${formatDate(e.date)}</td>
+        <td style="color:var(--muted);font-size:.85rem">${e.venue}</td>
+        <td>
+          <div style="font-size:.85rem">${e.registered}/${e.seats}</div>
+          <div class="seats-track" style="width:80px;margin-top:4px"><div class="seats-fill" style="width:${Math.round(e.registered/e.seats*100)}%;background:var(--accent)"></div></div>
+        </td>
+        <td>${e.price===0?'<span style="color:var(--accent3)">FREE</span>':'₹'+e.price}</td>
+        <td><span class="badge ${e.registered>=e.seats?'badge-arts':'badge-sports'}">${e.registered>=e.seats?'Full':'Open'}</span></td>
+        <td><div class="actions">
+          <button class="btn btn-ghost btn-sm" onclick="openEditEvent(${e.id})">✏️ Edit</button>
+          <button class="btn btn-danger btn-sm" onclick="openDelete(${e.id})">🗑️</button>
+        </div></td>
+      </tr>`).join('')}</tbody>
+    </table></div>`;
+  } else if (tab === 'registrations') {
+    c.innerHTML = `<div class="section-title">All Registrations (${orders.length})</div>
+    <div class="admin-table-wrapper"><table class="admin-table">
+      <thead><tr><th>Order ID</th><th>Student</th><th>Event</th><th>Date</th><th>Amount</th><th>Status</th></tr></thead>
+      <tbody>${orders.map(o=>`<tr>
+        <td style="font-family:monospace;font-size:.85rem">${o.id}</td>
+        <td>${o.userId}</td>
+        <td style="font-weight:600">${o.eventTitle}</td>
+        <td style="color:var(--muted);font-size:.85rem">${formatDate(o.date)}</td>
+        <td>${o.amount===0?'<span style="color:var(--accent3)">FREE</span>':'₹'+(o.amount+o.fee)}</td>
+        <td><span class="order-status status-${o.status}">${o.status}</span></td>
+      </tr>`).join('')}</tbody>
+    </table></div>`;
+  } else if (tab === 'students') {
+    const students = users.filter(u=>u.role==='student');
+    c.innerHTML = `<div class="section-title">Registered Students (${students.length})</div>
+    <div class="admin-table-wrapper"><table class="admin-table">
+      <thead><tr><th>Name</th><th>Student ID</th><th>Email</th><th>Department</th><th>Registrations</th></tr></thead>
+      <tbody>${students.map(u=>`<tr>
+        <td><div style="display:flex;align-items:center;gap:10px"><div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.8rem">${u.name[0]}</div>${u.name}</div></td>
+        <td style="font-family:monospace;color:var(--muted)">${u.id||'-'}</td>
+        <td style="color:var(--muted);font-size:.85rem">${u.email}</td>
+        <td>${u.dept||'-'}</td>
+        <td><span class="badge badge-tech">${orders.filter(o=>o.userId===u.email).length} events</span></td>
+      </tr>`).join('')}</tbody>
+    </table></div>`;
+  }
+}
+ 
+function openAddEvent() {
+  editingEventId = null;
+  document.getElementById('modal-title').textContent = 'Add New Event';
+  ['m-title','m-desc','m-venue'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('m-seats').value = '';
+  document.getElementById('m-price').value = '0';
+  document.getElementById('m-date').value = '';
+  document.getElementById('m-time').value = '';
+  openModal('event-modal');
+}
+ 
+function openEditEvent(id) {
+  editingEventId = id;
+  const e = events.find(ev => ev.id === id);
+  if (!e) return;
+  document.getElementById('modal-title').textContent = 'Edit Event';
+  document.getElementById('m-title').value = e.title;
+  document.getElementById('m-cat').value = e.cat;
+  document.getElementById('m-desc').value = e.desc;
+  document.getElementById('m-date').value = e.date;
+  document.getElementById('m-time').value = e.time;
+  document.getElementById('m-venue').value = e.venue;
+  document.getElementById('m-seats').value = e.seats;
+  document.getElementById('m-price').value = e.price;
+  document.getElementById('m-emoji').value = e.emoji;
+  openModal('event-modal');
+}
+ 
+function saveEvent() {
+  const title = document.getElementById('m-title').value.trim();
+  const cat = document.getElementById('m-cat').value;
+  const desc = document.getElementById('m-desc').value.trim();
+  const date = document.getElementById('m-date').value;
+  const time = document.getElementById('m-time').value;
+  const venue = document.getElementById('m-venue').value.trim();
+  const seats = parseInt(document.getElementById('m-seats').value);
+  const price = parseInt(document.getElementById('m-price').value) || 0;
+  const emoji = document.getElementById('m-emoji').value;
+  if (!title||!desc||!date||!time||!venue||!seats) { toast('⚠️','Please fill all required fields'); return; }
+  if (editingEventId) {
+    const idx = events.findIndex(e => e.id === editingEventId);
+    events[idx] = { ...events[idx], title, cat, desc, date, time, venue, seats, price, emoji };
+    toast('✅','Event updated successfully!');
+  } else {
+    const newId = Math.max(...events.map(e=>e.id), 0) + 1;
+    events.push({ id: newId, title, cat, emoji, date, time, venue, seats, registered: 0, price, desc });
+    toast('✅','Event added successfully!');
+  }
+  closeModal('event-modal');
+  renderAdmin();
+}
+ 
+function openDelete(id) {
+  deleteEventId = id;
+  openModal('delete-modal');
+}
+ 
+function confirmDelete() {
+  events = events.filter(e => e.id !== deleteEventId);
+  closeModal('delete-modal');
+  toast('🗑️','Event deleted');
+  renderAdmin();
+}
+ 
+// ══════════════════════════════════════
+// MODALS
+// ══════════════════════════════════════
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); });
+});
+ 
+// ══════════════════════════════════════
+// TOAST
+// ══════════════════════════════════════
+let toastTimer;
+function toast(icon, msg) {
+  const el = document.getElementById('toast');
+  el.querySelector('.toast-icon').textContent = icon;
+  document.getElementById('toast-msg').textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 3000);
+}
+ 
+// ══════════════════════════════════════
+// UTILS
+// ══════════════════════════════════════
+function formatDate(d) {
+  if (!d) return '';
+  const dt = new Date(d + 'T00:00:00');
+  return dt.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+ 
+function formatTime(t) {
+  if (!t) return '';
+  const [h, m] = t.split(':');
+  const hour = parseInt(h);
+  return `${hour > 12 ? hour - 12 : hour || 12}:${m} ${hour >= 12 ? 'PM' : 'AM'}`;
+}
+ 
+function formatCard(input) {
+  let v = input.value.replace(/\D/g,'').substring(0,16);
+  input.value = v.replace(/(\d{4})/g,'$1 ').trim();
+}
+ 
+function formatExp(input) {
+  let v = input.value.replace(/\D/g,'').substring(0,4);
+  if (v.length >= 2) v = v.substring(0,2) + '/' + v.substring(2);
+  input.value = v;
+}
+ 
+// ══════════════════════════════════════
+// INIT
+// ══════════════════════════════════════
+navigate('login');
+</script>
+</body>
+</html>
